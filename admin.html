@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PANAH SHOP | Admin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b1c;color:white;
+ font-family:Tahoma,Arial,sans-serif;padding:20px;
+}
+.container{max-width:650px;margin:35px auto}
+.card{
+ background:#111832;border:1px solid #34366d;
+ border-radius:18px;padding:24px;margin-bottom:20px;
+}
+h1{text-align:center;color:#a78bfa}
+h2{font-size:19px;color:#8ab4ff}
+input,textarea,select,button{
+ width:100%;padding:14px;margin:8px 0;
+ border-radius:10px;border:1px solid #454b78;
+ background:#0b1128;color:white;font-size:15px;
+}
+button{
+ background:linear-gradient(90deg,#6544e8,#168bdc);
+ border:0;font-weight:bold;cursor:pointer;
+}
+.note{color:#aab2d5;font-size:13px;line-height:2}
+#panel{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+<h1>✦ PANAH SHOP ✦</h1>
+<p style="text-align:center">پنل مدیریت فروشگاه</p>
+</div>
+
+<div class="card" id="login">
+<h2>ورود مدیر</h2>
+<input id="email" type="email" placeholder="ایمیل مدیر">
+<input id="password" type="password" placeholder="رمز عبور">
+<button onclick="loginAdmin()">ورود به پنل</button>
+<p class="note" id="message">ورود فقط برای مدیر مجاز است.</p>
+</div>
+
+<div id="panel">
+<div class="card">
+<h2>افزودن محصول جدید</h2>
+<input id="name" placeholder="نام محصول">
+<input id="price" type="number" placeholder="قیمت به تومان">
+<select id="category">
+<option value="">انتخاب دسته‌بندی</option>
+<option>اکسسوری</option>
+<option>لوازم موبایل</option>
+<option>گجت دیجیتال</option>
+<option>سایر</option>
+</select>
+<textarea id="description" placeholder="توضیحات محصول"></textarea>
+<input id="stock" type="number" placeholder="تعداد موجودی">
+<input id="photo" type="file" accept="image/*">
+<button onclick="addProduct()">ثبت محصول</button>
+<p class="note" id="result"></p>
+</div>
+
+<div class="card">
+<h2>مدیریت محصولات</h2>
+<div id="products">محصولات اینجا نمایش داده می‌شوند.</div>
+</div>
+</div>
+
+</div>
+
+<script>
+function login
