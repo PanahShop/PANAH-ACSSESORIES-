@@ -41,8 +41,7 @@ small{color:#bbb}
 <input id="stock" type="number" placeholder="موجودی">
 <input id="category" placeholder="دسته‌بندی">
 <input id="description" placeholder="توضیحات محصول">
-<input id="photo" type="file" accept="image/*">
-<button onclick="addProduct()">ثبت محصول</button>
+<input id="photo" type="file" accept="image/*" onchange="document.getElementById('message').textContent=this.files.length ? 'عکس انتخاب شد: '+this.files[0].name : 'عکسی انتخاب نشده';">
 </div>
 
 <div class="box">
