@@ -5,24 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PANAH SHOP | مدیریت</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090d20;color:white;font-family:tahoma;padding:20px}
+body{
+ margin:0;background:#090d20;color:white;
+ font-family:tahoma;padding:20px
+}
 .container{max-width:650px;margin:auto}
 h1{text-align:center;color:#b78aff}
-.box{background:#151b35;padding:20px;border-radius:16px;margin:18px 0}
-input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:15px}
+.box{
+ background:#151b35;padding:20px;
+ border-radius:16px;margin:18px 0
+}
+input,button{
+ width:100%;padding:13px;margin:7px 0;
+ border:0;border-radius:9px;font-size:15px
+}
 input{background:#252d4b;color:white}
-button{background:#8655e9;color:white;font-weight:bold;cursor:pointer}
+button{
+ background:#8655e9;color:white;
+ font-weight:bold;cursor:pointer
+}
 button.delete{background:#b52f55}
-.product{background:#252d4b;padding:12px;border-radius:10px;margin:10px 0}
-.product img{width:75px;height:75px;object-fit:cover;border-radius:8px}
+.product{
+ background:#252d4b;padding:12px;
+ border-radius:10px;margin:10px 0
+}
+.product img{
+ width:75px;height:75px;
+ object-fit:cover;border-radius:8px
+}
 .hidden{display:none}
-small{color:#bbb}
+#photo{position:absolute;width:1px;height:1px;opacity:0}
+#preview{
+ max-width:180px;max-height:180px;
+ display:none;margin:12px auto;border-radius:12px
+}
+#message{color:#d7c3ff;line-height:2}
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <h1>PANAH SHOP</h1>
 <p style="text-align:center">پنل مدیریت فروشگاه</p>
 
@@ -34,14 +60,29 @@ small{color:#bbb}
 </div>
 
 <div id="panel" class="hidden">
+
 <div class="box">
 <h3>افزودن محصول</h3>
+
 <input id="name" placeholder="نام محصول">
 <input id="price" type="number" placeholder="قیمت به تومان">
 <input id="stock" type="number" placeholder="موجودی">
 <input id="category" placeholder="دسته‌بندی">
 <input id="description" placeholder="توضیحات محصول">
-<input id="photo" type="file" accept="image/*" onchange="document.getElementById('message').textContent=this.files.length ? 'عکس انتخاب شد: '+this.files[0].name : 'عکسی انتخاب نشده';">
+
+<input id="photo" type="file" accept="image/*">
+
+<button type="button" id="choosePhoto">
+انتخاب عکس از گالری
+</button>
+
+<p id="fileName">هنوز عکسی انتخاب نشده</p>
+
+<img id="preview" alt="پیش‌نمایش عکس">
+
+<button type="button" id="addButton" onclick="addProduct()">
+ثبت محصول
+</button>
 </div>
 
 <div class="box">
@@ -50,146 +91,250 @@ small{color:#bbb}
 </div>
 
 <button onclick="logout()">خروج از حساب</button>
+
 </div>
+
 <p id="message"></p>
+
 </div>
 
 <script>
-const SUPABASE_URL = "https://lglmaitrcgnkrnuceyrm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_tbbCHc9E5b4ComLUYWdVAA_fV_fsVCb";
+const SUPABASE_URL =
+"https://lglmaitrcgnkrnuceyrm.supabase.co";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_KEY =
+"sb_publishable_tbbCHc9E5b4ComLUYWdVAA_fV_fsVCb";
 
-function msg(t){
- document.getElementById("message").textContent=t;
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+function msg(text){
+document.getElementById("message").textContent=text;
 }
 
+// انتخاب عکس
+const photoInput=document.getElementById("photo");
+const chooseButton=document.getElementById("choosePhoto");
+
+chooseButton.addEventListener("click",()=>{
+photoInput.click();
+});
+
+photoInput.addEventListener("change",()=>{
+const file=photoInput.files && photoInput.files[0];
+
+if(!file){
+document.getElementById("fileName").textContent=
+"هنوز عکسی انتخاب نشده";
+return;
+}
+
+document.getElementById("fileName").textContent=
+"عکس انتخاب شد: "+file.name;
+
+const preview=document.getElementById("preview");
+preview.src=URL.createObjectURL(file);
+preview.style.display="block";
+
+msg("عکس با موفقیت انتخاب شد.");
+});
+
+// ورود مدیر
 async function login(){
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
 
- const {data,error}=await db.auth.signInWithPassword({email,password});
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
 
- if(error){msg("خطا در ورود: "+error.message);return;}
-
- const {data:admin,error:checkError}=await db
- .from("admin_users")
- .select("user_id")
- .eq("user_id",data.user.id)
- .maybeSingle();
-
- if(checkError || !admin){
-  await db.auth.signOut();
-  msg("این حساب دسترسی مدیریت ندارد.");
-  return;
- }
-
- document.getElementById("loginBox").classList.add("hidden");
- document.getElementById("panel").classList.remove("hidden");
- loadProducts();
+if(!email || !password){
+msg("ایمیل و رمز عبور را وارد کن.");
+return;
 }
 
+msg("در حال بررسی حساب...");
+
+const {data,error}=await db.auth.signInWithPassword({
+email,password
+});
+
+if(error){
+msg("خطا در ورود: "+error.message);
+return;
+}
+
+const {data:admin,error:checkError}=await db
+.from("admin_users")
+.select("user_id")
+.eq("user_id",data.user.id)
+.maybeSingle();
+
+if(checkError || !admin){
+await db.auth.signOut();
+msg("این حساب دسترسی مدیریت ندارد.");
+return;
+}
+
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("panel").classList.remove("hidden");
+
+msg("ورود موفقیت‌آمیز بود.");
+loadProducts();
+}
+
+// ثبت محصول
 async function addProduct(){
- const name=document.getElementById("name").value.trim();
- const price=Number(document.getElementById("price").value);
- const stock=Number(document.getElementById("stock").value);
- const category=document.getElementById("category").value.trim();
- const description=document.getElementById("description").value.trim();
- const file=document.getElementById("photo").files[0];
 
- if(!name || !price || !file){
-  msg("نام، قیمت و عکس محصول الزامی است.");
-  return;
- }
+const name=document.getElementById("name").value.trim();
+const price=Number(document.getElementById("price").value);
+const stock=Number(document.getElementById("stock").value);
+const category=document.getElementById("category").value.trim();
+const description=document.getElementById("description").value.trim();
 
- msg("در حال ثبت محصول...");
+const file=photoInput.files && photoInput.files[0];
 
- const ext=file.name.split(".").pop();
- const path=crypto.randomUUID()+"."+ext;
-
- const {error:uploadError}=await db.storage
- .from("product-images")
- .upload(path,file,{upsert:false});
-
- if(uploadError){
-  msg("خطا در آپلود عکس: "+uploadError.message);
-  return;
- }
-
- const {data:urlData}=db.storage
- .from("product-images")
- .getPublicUrl(path);
-
- const {error}=await db.from("products").insert({
-  name,price,stock,category,description,
-  image_url:urlData.publicUrl
- });
-
- if(error){
-  msg("خطا در ثبت محصول: "+error.message);
-  return;
- }
-
- msg("محصول با موفقیت ثبت شد.");
- document.getElementById("name").value="";
- document.getElementById("price").value="";
- document.getElementById("stock").value="";
- document.getElementById("category").value="";
- document.getElementById("description").value="";
- document.getElementById("photo").value="";
- loadProducts();
+if(!name || !price || !file){
+msg("نام، قیمت و عکس محصول الزامی است.");
+return;
 }
 
+if(!file.type.startsWith("image/")){
+msg("فایل انتخاب‌شده تصویر نیست.");
+return;
+}
+
+msg("در حال آپلود عکس...");
+
+try{
+
+const ext=file.name.split(".").pop();
+const path=crypto.randomUUID()+"."+ext;
+
+const {error:uploadError}=await db.storage
+.from("product-images")
+.upload(path,file,{upsert:false});
+
+if(uploadError){
+msg("خطا در آپلود عکس: "+uploadError.message);
+return;
+}
+
+const {data:urlData}=db.storage
+.from("product-images")
+.getPublicUrl(path);
+
+msg("عکس آپلود شد؛ در حال ثبت محصول...");
+
+const {error}=await db.from("products").insert({
+name,
+price,
+stock,
+category,
+description,
+image_url:urlData.publicUrl
+});
+
+if(error){
+msg("خطا در ثبت محصول: "+error.message);
+return;
+}
+
+msg("محصول با موفقیت ثبت شد.");
+
+document.getElementById("name").value="";
+document.getElementById("price").value="";
+document.getElementById("stock").value="";
+document.getElementById("category").value="";
+document.getElementById("description").value="";
+
+photoInput.value="";
+document.getElementById("fileName").textContent=
+"هنوز عکسی انتخاب نشده";
+
+document.getElementById("preview").style.display="none";
+
+loadProducts();
+
+}catch(error){
+msg("خطای غیرمنتظره: "+error.message);
+}
+
+}
+
+// نمایش محصولات
 async function loadProducts(){
- const box=document.getElementById("products");
- box.textContent="در حال بارگذاری...";
 
- const {data,error}=await db.from("products")
- .select("*").order("created_at",{ascending:false});
+const box=document.getElementById("products");
+box.textContent="در حال بارگذاری...";
 
- if(error){box.textContent="خطا: "+error.message;return;}
+const {data,error}=await db.from("products")
+.select("*")
+.order("created_at",{ascending:false});
 
- box.innerHTML="";
-
- data.forEach(p=>{
-  const item=document.createElement("div");
-  item.className="product";
-
-  const title=document.createElement("b");
-  title.textContent=p.name;
-
-  const detail=document.createElement("p");
-  detail.textContent="قیمت: "+p.price+" تومان | موجودی: "+p.stock;
-
-  const img=document.createElement("img");
-  img.src=p.image_url||"";
-  img.alt=p.name;
-
-  const del=document.createElement("button");
-  del.className="delete";
-  del.textContent="حذف محصول";
-  del.onclick=()=>deleteProduct(p.id);
-
-  item.append(img,title,detail,del);
-  box.appendChild(item);
- });
+if(error){
+box.textContent="خطا: "+error.message;
+return;
 }
 
+box.innerHTML="";
+
+if(!data || data.length===0){
+box.textContent="هنوز محصولی ثبت نشده است.";
+return;
+}
+
+data.forEach(p=>{
+
+const item=document.createElement("div");
+item.className="product";
+
+const title=document.createElement("b");
+title.textContent=p.name;
+
+const detail=document.createElement("p");
+detail.textContent=
+"قیمت: "+p.price+" تومان | موجودی: "+p.stock;
+
+const img=document.createElement("img");
+img.src=p.image_url||"";
+img.alt=p.name;
+
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="حذف محصول";
+del.onclick=()=>deleteProduct(p.id);
+
+item.append(img,title,detail,del);
+box.appendChild(item);
+
+});
+
+}
+
+// حذف محصول
 async function deleteProduct(id){
- if(!confirm("از حذف این محصول مطمئنی؟"))return;
 
- const {error}=await db.from("products").delete().eq("id",id);
+if(!confirm("از حذف این محصول مطمئنی؟"))return;
 
- if(error){msg("خطا در حذف: "+error.message);return;}
+const {error}=await db.from("products")
+.delete().eq("id",id);
 
- msg("محصول حذف شد.");
- loadProducts();
+if(error){
+msg("خطا در حذف: "+error.message);
+return;
 }
 
+msg("محصول حذف شد.");
+loadProducts();
+
+}
+
+// خروج
 async function logout(){
- await db.auth.signOut();
- location.reload();
+await db.auth.signOut();
+location.reload();
 }
 </script>
+
 </body>
 </html>
