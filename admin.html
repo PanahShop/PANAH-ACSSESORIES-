@@ -3,75 +3,194 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PANAH SHOP | Admin</title>
+<title>PANAH SHOP | مدیریت</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#080b1c;color:white;
- font-family:Tahoma,Arial,sans-serif;padding:20px;
-}
-.container{max-width:650px;margin:35px auto}
-.card{
- background:#111832;border:1px solid #34366d;
- border-radius:18px;padding:24px;margin-bottom:20px;
-}
-h1{text-align:center;color:#a78bfa}
-h2{font-size:19px;color:#8ab4ff}
-input,textarea,select,button{
- width:100%;padding:14px;margin:8px 0;
- border-radius:10px;border:1px solid #454b78;
- background:#0b1128;color:white;font-size:15px;
-}
-button{
- background:linear-gradient(90deg,#6544e8,#168bdc);
- border:0;font-weight:bold;cursor:pointer;
-}
-.note{color:#aab2d5;font-size:13px;line-height:2}
-#panel{display:none}
+body{margin:0;background:#090d20;color:white;font-family:tahoma;padding:20px}
+.container{max-width:650px;margin:auto}
+h1{text-align:center;color:#b78aff}
+.box{background:#151b35;padding:20px;border-radius:16px;margin:18px 0}
+input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:15px}
+input{background:#252d4b;color:white}
+button{background:#8655e9;color:white;font-weight:bold;cursor:pointer}
+button.delete{background:#b52f55}
+.product{background:#252d4b;padding:12px;border-radius:10px;margin:10px 0}
+.product img{width:75px;height:75px;object-fit:cover;border-radius:8px}
+.hidden{display:none}
+small{color:#bbb}
 </style>
 </head>
 <body>
 <div class="container">
-
-<div class="card">
-<h1>✦ PANAH SHOP ✦</h1>
+<h1>PANAH SHOP</h1>
 <p style="text-align:center">پنل مدیریت فروشگاه</p>
-</div>
 
-<div class="card" id="login">
-<h2>ورود مدیر</h2>
+<div class="box" id="loginBox">
+<h3>ورود مدیر</h3>
 <input id="email" type="email" placeholder="ایمیل مدیر">
 <input id="password" type="password" placeholder="رمز عبور">
-<button onclick="loginAdmin()">ورود به پنل</button>
-<p class="note" id="message">ورود فقط برای مدیر مجاز است.</p>
+<button onclick="login()">ورود</button>
 </div>
 
-<div id="panel">
-<div class="card">
-<h2>افزودن محصول جدید</h2>
+<div id="panel" class="hidden">
+<div class="box">
+<h3>افزودن محصول</h3>
 <input id="name" placeholder="نام محصول">
 <input id="price" type="number" placeholder="قیمت به تومان">
-<select id="category">
-<option value="">انتخاب دسته‌بندی</option>
-<option>اکسسوری</option>
-<option>لوازم موبایل</option>
-<option>گجت دیجیتال</option>
-<option>سایر</option>
-</select>
-<textarea id="description" placeholder="توضیحات محصول"></textarea>
-<input id="stock" type="number" placeholder="تعداد موجودی">
+<input id="stock" type="number" placeholder="موجودی">
+<input id="category" placeholder="دسته‌بندی">
+<input id="description" placeholder="توضیحات محصول">
 <input id="photo" type="file" accept="image/*">
 <button onclick="addProduct()">ثبت محصول</button>
-<p class="note" id="result"></p>
 </div>
 
-<div class="card">
-<h2>مدیریت محصولات</h2>
-<div id="products">محصولات اینجا نمایش داده می‌شوند.</div>
-</div>
+<div class="box">
+<h3>محصولات فروشگاه</h3>
+<div id="products">در حال بارگذاری...</div>
 </div>
 
+<button onclick="logout()">خروج از حساب</button>
+</div>
+<p id="message"></p>
 </div>
 
 <script>
-function login
+const SUPABASE_URL = "https://lglmaitrcgnkrnuceyrm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tbbCHc9E5b4ComLUYWdVAA_fV_fsVCb";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function msg(t){
+ document.getElementById("message").textContent=t;
+}
+
+async function login(){
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){msg("خطا در ورود: "+error.message);return;}
+
+ const {data:admin,error:checkError}=await db
+ .from("admin_users")
+ .select("user_id")
+ .eq("user_id",data.user.id)
+ .maybeSingle();
+
+ if(checkError || !admin){
+  await db.auth.signOut();
+  msg("این حساب دسترسی مدیریت ندارد.");
+  return;
+ }
+
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("panel").classList.remove("hidden");
+ loadProducts();
+}
+
+async function addProduct(){
+ const name=document.getElementById("name").value.trim();
+ const price=Number(document.getElementById("price").value);
+ const stock=Number(document.getElementById("stock").value);
+ const category=document.getElementById("category").value.trim();
+ const description=document.getElementById("description").value.trim();
+ const file=document.getElementById("photo").files[0];
+
+ if(!name || !price || !file){
+  msg("نام، قیمت و عکس محصول الزامی است.");
+  return;
+ }
+
+ msg("در حال ثبت محصول...");
+
+ const ext=file.name.split(".").pop();
+ const path=crypto.randomUUID()+"."+ext;
+
+ const {error:uploadError}=await db.storage
+ .from("product-images")
+ .upload(path,file,{upsert:false});
+
+ if(uploadError){
+  msg("خطا در آپلود عکس: "+uploadError.message);
+  return;
+ }
+
+ const {data:urlData}=db.storage
+ .from("product-images")
+ .getPublicUrl(path);
+
+ const {error}=await db.from("products").insert({
+  name,price,stock,category,description,
+  image_url:urlData.publicUrl
+ });
+
+ if(error){
+  msg("خطا در ثبت محصول: "+error.message);
+  return;
+ }
+
+ msg("محصول با موفقیت ثبت شد.");
+ document.getElementById("name").value="";
+ document.getElementById("price").value="";
+ document.getElementById("stock").value="";
+ document.getElementById("category").value="";
+ document.getElementById("description").value="";
+ document.getElementById("photo").value="";
+ loadProducts();
+}
+
+async function loadProducts(){
+ const box=document.getElementById("products");
+ box.textContent="در حال بارگذاری...";
+
+ const {data,error}=await db.from("products")
+ .select("*").order("created_at",{ascending:false});
+
+ if(error){box.textContent="خطا: "+error.message;return;}
+
+ box.innerHTML="";
+
+ data.forEach(p=>{
+  const item=document.createElement("div");
+  item.className="product";
+
+  const title=document.createElement("b");
+  title.textContent=p.name;
+
+  const detail=document.createElement("p");
+  detail.textContent="قیمت: "+p.price+" تومان | موجودی: "+p.stock;
+
+  const img=document.createElement("img");
+  img.src=p.image_url||"";
+  img.alt=p.name;
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="حذف محصول";
+  del.onclick=()=>deleteProduct(p.id);
+
+  item.append(img,title,detail,del);
+  box.appendChild(item);
+ });
+}
+
+async function deleteProduct(id){
+ if(!confirm("از حذف این محصول مطمئنی؟"))return;
+
+ const {error}=await db.from("products").delete().eq("id",id);
+
+ if(error){msg("خطا در حذف: "+error.message);return;}
+
+ msg("محصول حذف شد.");
+ loadProducts();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+</script>
+</body>
+</html>
