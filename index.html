@@ -100,53 +100,169 @@
     <small class="demo-note">این نسخه پیش‌نمایش است؛ پرداخت و ثبت سفارش واقعی هنوز فعال نیست.</small>
   </aside>
   <div class="toast" id="toast" role="status"></div>
-  <script>
-const products = [
- {id:1,name:"هدفون بلوتوثی نئون",category:"لوازم موبایل",price:1999000,old:2499000,discount:"۲۰٪",emoji:"🎧"},
- {id:2,name:"ساعت هوشمند مدل X8",category:"گجت دیجیتال",price:2850000,old:3350000,discount:"۱۵٪",emoji:"⌚"},
- {id:3,name:"گوشی موبایل سامسونگ A55",category:"لوازم موبایل",price:22850000,old:24900000,discount:"۸٪",emoji:"📱"},
- {id:4,name:"دسته بازی بی‌سیم",category:"گجت دیجیتال",price:3050000,old:3500000,discount:"۱۳٪",emoji:"🎮"},
- {id:5,name:"دستبند و اکسسوری",category:"اکسسوری",price:690000,old:850000,discount:"۱۸٪",emoji:"💎"},
- {id:6,name:"پک هدیه ویژه پاناه",category:"محصولات ویژه",price:1590000,old:1890000,discount:"۱۶٪",emoji:"🎁"},
- {id:7,name:"قاب محافظ خاص",category:"اکسسوری",price:450000,old:550000,discount:"۱۸٪",emoji:"✨"},
- {id:8,name:"اسپیکر قابل حمل",category:"گجت دیجیتال",price:1750000,old:2100000,discount:"۱۷٪",emoji:"🔊"}
-];
-const money = n => new Intl.NumberFormat('fa-IR').format(n) + " تومان";
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SUPABASE_URL = "https://lglmaitrcgnkrnuceyrm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tbbCHc9E5b4ComLUYWdVAA_fV_fsVCb";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let products = [];
+const money = n => new Intl.NumberFormat('fa-IR').format(Number(n) || 0) + " تومان";
 let activeCategory = "همه";
 let cart = JSON.parse(localStorage.getItem("panahCart") || "[]");
+
 const grid = document.getElementById("productGrid");
 const empty = document.getElementById("emptyState");
-function renderProducts(){
- const q = document.getElementById("searchInput").value.trim().toLowerCase();
- const list = products.filter(p => (activeCategory==="همه" || p.category===activeCategory) && (p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
- grid.innerHTML = list.map(p=>`<article class="product-card">
-  <span class="discount">${p.discount} تخفیف</span><button class="favorite" aria-label="علاقه‌مندی" onclick="showToast('امکان علاقه‌مندی در نسخه بعدی اضافه می‌شود')">♡</button>
-  <div class="product-image">${p.emoji}</div><div class="product-info"><span class="product-category">${p.category}</span><h3>${p.name}</h3>
-  <div class="price-row"><span class="price">${money(p.price)}</span><span class="old-price">${money(p.old)}</span></div>
-  <button class="add-btn" onclick="addToCart(${p.id})">＋ افزودن به سبد</button></div></article>`).join("");
- empty.hidden = list.length>0;
-}
-function saveCart(){localStorage.setItem("panahCart",JSON.stringify(cart));renderCart();}
-function addToCart(id){const item=cart.find(x=>x.id===id);item?item.qty++:cart.push({id,qty:1});saveCart();showToast("به سبد خرید اضافه شد");}
-function changeQty(id,delta){const item=cart.find(x=>x.id===id);if(!item)return;item.qty+=delta;if(item.qty<=0)cart=cart.filter(x=>x.id!==id);saveCart();}
-function renderCart(){
- const count=cart.reduce((s,x)=>s+x.qty,0);document.getElementById("cartCount").textContent=new Intl.NumberFormat('fa-IR').format(count);
- const host=document.getElementById("cartItems");
- if(!count){host.innerHTML='<p class="cart-empty">سبد خریدت هنوز خالیه.</p>';}else{
-  host.innerHTML=cart.map(x=>{const p=products.find(y=>y.id===x.id);return `<div class="cart-line"><span class="cart-emoji">${p.emoji}</span><div><b>${p.name}</b><small>${money(p.price)}</small></div><div class="qty-controls"><button onclick="changeQty(${p.id},-1)">−</button><span>${new Intl.NumberFormat('fa-IR').format(x.qty)}</span><button onclick="changeQty(${p.id},1)">+</button></div></div>`}).join("");
- }
- const total=cart.reduce((s,x)=>s+products.find(p=>p.id===x.id).price*x.qty,0);document.getElementById("cartTotal").textContent=money(total);
-}
-function showToast(message){const t=document.getElementById("toast");t.textContent=message;t.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove("show"),2200);}
-function toggleCart(open){document.getElementById("cartDrawer").classList.toggle("open",open);document.getElementById("drawerBackdrop").classList.toggle("open",open);}
-document.querySelectorAll(".category-card").forEach(btn=>btn.addEventListener("click",()=>{document.querySelector(".category-card.selected")?.classList.remove("selected");btn.classList.add("selected");activeCategory=btn.dataset.category;renderProducts();}));
-document.getElementById("searchInput").addEventListener("input",renderProducts);
-document.querySelector(".cart-open").addEventListener("click",()=>toggleCart(true));
-document.getElementById("closeCart").addEventListener("click",()=>toggleCart(false));
-document.getElementById("drawerBackdrop").addEventListener("click",()=>toggleCart(false));
-document.getElementById("checkoutBtn").addEventListener("click",()=>showToast(cart.length?"ثبت سفارش واقعی در نسخه بعدی فعال می‌شود.":"سبد خرید خالی است."));
-renderProducts();renderCart();
 
-  </script>
-</body>
-</html>
+function escapeHTML(value) {
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function renderProducts() {
+ const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+ const list = products.filter(p =>
+  (activeCategory === "همه" || p.category === activeCategory) &&
+  (String(p.name).toLowerCase().includes(q) ||
+   String(p.category || "").toLowerCase().includes(q))
+ );
+
+ grid.innerHTML = list.map(p => {
+  const image = p.image_url
+   ? `<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" style="width:100%;height:100%;object-fit:contain;padding:12px">`
+   : (p.emoji || "🛍️");
+
+  return `<article class="product-card">
+   <button class="favorite" aria-label="علاقه‌مندی" onclick="showToast('امکان علاقه‌مندی در نسخه بعدی اضافه می‌شود')">♡</button>
+   <div class="product-image">${image}</div>
+   <div class="product-info">
+    <span class="product-category">${escapeHTML(p.category || "متفرقه")}</span>
+    <h3>${escapeHTML(p.name)}</h3>
+    <div class="price-row">
+     <span class="price">${money(p.price)}</span>
+    </div>
+    <button class="add-btn" onclick="addToCart(${Number(p.id)})">＋ افزودن به سبد</button>
+   </div>
+  </article>`;
+ }).join("");
+
+ empty.hidden = list.length > 0;
+}
+
+async function loadProducts() {
+ grid.innerHTML = '<p class="empty-state">در حال دریافت محصولات...</p>';
+
+ const { data, error } = await db
+  .from("products")
+  .select("id,name,price,description,image_url,stock,category")
+  .order("created_at", { ascending: false });
+
+ if (error) {
+  console.error("Supabase error:", error);
+  grid.innerHTML = "";
+  empty.hidden = false;
+  empty.textContent = "دریافت محصولات با خطا روبه‌رو شد.";
+  showToast("خطا در دریافت محصولات");
+  return;
+ }
+
+ products = data || [];
+ renderProducts();
+ renderCart();
+}
+
+function saveCart() {
+ localStorage.setItem("panahCart", JSON.stringify(cart));
+ renderCart();
+}
+
+function addToCart(id) {
+ const item = cart.find(x => x.id === id);
+ if (item) item.qty++;
+ else cart.push({id, qty:1});
+
+ saveCart();
+ showToast("به سبد خرید اضافه شد");
+}
+
+function changeQty(id, delta) {
+ const item = cart.find(x => x.id === id);
+ if (!item) return;
+
+ item.qty += delta;
+ if (item.qty <= 0) cart = cart.filter(x => x.id !== id);
+
+ saveCart();
+}
+
+function renderCart() {
+ cart = cart.filter(x => products.some(p => p.id === x.id));
+
+ const count = cart.reduce((s,x) => s + x.qty, 0);
+ document.getElementById("cartCount").textContent =
+  new Intl.NumberFormat('fa-IR').format(count);
+
+ const host = document.getElementById("cartItems");
+
+ if (!count) {
+  host.innerHTML = '<p class="cart-empty">سبد خریدت هنوز خالیه.</p>';
+ } else {
+  host.innerHTML = cart.map(x => {
+   const p = products.find(y => y.id === x.id);
+   return `<div class="cart-line">
+    <span class="cart-emoji">${p.emoji || "🛍️"}</span>
+    <div><b>${escapeHTML(p.name)}</b><small>${money(p.price)}</small></div>
+    <div class="qty-controls">
+     <button onclick="changeQty(${Number(p.id)},-1)">−</button>
+     <span>${new Intl.NumberFormat('fa-IR').format(x.qty)}</span>
+     <button onclick="changeQty(${Number(p.id)},1)">+</button>
+    </div>
+   </div>`;
+  }).join("");
+ }
+
+ const total = cart.reduce((s,x) => {
+  const p = products.find(y => y.id === x.id);
+  return s + (p ? Number(p.price) * x.qty : 0);
+ }, 0);
+
+ document.getElementById("cartTotal").textContent = money(total);
+ localStorage.setItem("panahCart", JSON.stringify(cart));
+}
+
+function showToast(message) {
+ const t = document.getElementById("toast");
+ t.textContent = message;
+ t.classList.add("show");
+ clearTimeout(window.toastTimer);
+ window.toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function toggleCart(open) {
+ document.getElementById("cartDrawer").classList.toggle("open", open);
+ document.getElementById("drawerBackdrop").classList.toggle("open", open);
+}
+
+document.querySelectorAll(".category-card").forEach(btn =>
+ btn.addEventListener("click", () => {
+  document.querySelector(".category-card.selected")?.classList.remove("selected");
+  btn.classList.add("selected");
+  activeCategory = btn.dataset.category;
+  renderProducts();
+ })
+);
+
+document.getElementById("searchInput").addEventListener("input", renderProducts);
+document.querySelector(".cart-open").addEventListener("click", () => toggleCart(true));
+document.getElementById("closeCart").addEventListener("click", () => toggleCart(false));
+document.getElementById("drawerBackdrop").addEventListener("click", () => toggleCart(false));
+
+document.getElementById("checkoutBtn").addEventListener("click", () =>
+ showToast(cart.length ? "ثبت سفارش واقعی در نسخه بعدی فعال می‌شود." : "سبد خرید خالی است.")
+);
+
+renderCart();
+loadProducts();
+                               </script>
