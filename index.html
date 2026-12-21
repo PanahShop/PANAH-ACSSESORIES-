@@ -83,6 +83,28 @@ function renderCart(){
  document.getElementById("cartTotal").textContent=money(total);
  localStorage.setItem("panahCart",JSON.stringify(cart));
 }
+async function loadPublicStoreSettings(){
+ try{
+  const {data,error}=await db.from("store_settings").select("store_name,tagline,description,whatsapp,telegram,rubika").eq("id",1).maybeSingle();
+  if(error) throw error;
+  if(!data) return;
+  const name=(data.store_name||"PANAH SHOP").trim();
+  document.querySelectorAll(".brand-name").forEach(el=>{el.innerHTML=escapeHTML(name)+" <small>GALAXY STORE</small>";});
+  const banner=document.querySelector(".join-banner");
+  if(banner){
+   const title=banner.querySelector("span"); if(title) title.textContent=data.tagline||("به دنیای "+name+" خوش آمدید");
+   const desc=banner.querySelector("p"); if(desc) desc.textContent=data.description||"برای دیدن انتخاب‌های تازه، ویترین ما را دنبال کنید.";
+   const link=banner.querySelector("a");
+   if(link){
+    if(data.telegram){link.href="https://t.me/"+encodeURIComponent(data.telegram.replace(/^@/,""));link.textContent="✈️ سفارش از تلگرام";}
+    else if(data.whatsapp){link.href="https://wa.me/"+data.whatsapp.replace(/[^0-9]/g,"");link.textContent="☏ سفارش از واتساپ";}
+    else if(data.rubika){link.href="https://rubika.ir/"+encodeURIComponent(data.rubika.replace(/^@/,""));link.textContent="✦ ارتباط در روبیکا";}
+   }
+  }
+  const foot=document.querySelector("footer .footer-inner p");
+  if(foot) foot.textContent="© "+name+" — تجربه‌ای متفاوت از خرید آنلاین";
+ }catch(e){console.warn("تنظیمات عمومی فروشگاه دریافت نشد:",e);}
+}
 async function loadProducts(){
  grid.innerHTML='<p class="empty-state">در حال دریافت محصولات...</p>';empty.hidden=true;
  try{
@@ -108,8 +130,8 @@ document.getElementById("checkoutBtn").addEventListener("click",async()=>{
  if(!customerName.trim()){showToast("نام خریدار را وارد کنید");return;}
  const customerPhone=prompt("شماره تماس خریدار را وارد کنید:");
  if(customerPhone===null)return;
- const normalizedPhone=customerPhone.trim().replace(/[\s-]/g,"");
- if(!/^\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)){showToast("شماره تماس معتبر وارد کنید");return;}
+ const normalizedPhone=customerPhone.trim().replace(/[\\s-]/g,"");
+ if(!/^\\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)){showToast("شماره تماس معتبر وارد کنید");return;}
  const orderItems=cart.map(item=>{
   const p=products.find(x=>String(x.id)===String(item.id));
   return p?{product_id:p.id,name:p.name,price:Number(p.price)||0,qty:Number(item.qty)||1}:null;
@@ -119,30 +141,25 @@ document.getElementById("checkoutBtn").addEventListener("click",async()=>{
  const button=document.getElementById("checkoutBtn");
  button.disabled=true;button.textContent="در حال ثبت سفارش...";
  try{
-  const {error}=await db.from("orders").insert([{
+  const {data,error}=await db.from("orders").insert([{
    customer_name:customerName.trim(),
    customer_phone:normalizedPhone,
    items:orderItems,
    total:total,
    status:"pending"
-  }]);
+  }]).select("id").single();
   if(error)throw error;
-  cart=[];saveCart();showToast("سفارش با موفقیت ثبت شد.");closeDrawer();
+  cart=[];saveCart();showToast("سفارش ثبت شد. کد سفارش: "+data.id);closeDrawer();
  }catch(error){
   console.error("Order insert error:",error);
-  const diagnostic = [
-   error && error.code ? "کد: "+error.code : "کد: نامشخص",
-   error && error.message ? "پیام: "+error.message : "پیام: بدون توضیح",
-   error && error.details ? "جزئیات: "+error.details : "",
-   error && error.hint ? "راهنما: "+error.hint : ""
-  ].filter(Boolean).join("\n");
-  alert("ثبت سفارش انجام نشد. متن زیر را برای بررسی بفرست:\n\n"+diagnostic);
-  showToast("ثبت سفارش ناموفق بود؛ متن خطا نمایش داده شد.");
+  if(error.code==="42501"||error.code==="PGRST301")showToast("دسترسی ثبت سفارش در دیتابیس تنظیم نشده است.");
+  else showToast("ثبت سفارش ناموفق بود؛ تنظیمات جدول orders را بررسی کنید.");
  }finally{
   button.disabled=false;button.textContent="ثبت سفارش";
  }
 });
 renderCart();
+loadPublicStoreSettings();
 loadProducts();
 </script>
 </body>
