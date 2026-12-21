@@ -119,15 +119,15 @@ document.getElementById("checkoutBtn").addEventListener("click",async()=>{
  const button=document.getElementById("checkoutBtn");
  button.disabled=true;button.textContent="در حال ثبت سفارش...";
  try{
-  const {data,error}=await db.from("orders").insert([{
+  const {error}=await db.from("orders").insert([{
    customer_name:customerName.trim(),
    customer_phone:normalizedPhone,
    items:orderItems,
    total:total,
    status:"pending"
-  }]).select("id").single();
+  }]);
   if(error)throw error;
-  cart=[];saveCart();showToast("سفارش ثبت شد. کد سفارش: "+data.id);closeDrawer();
+  cart=[];saveCart();showToast("سفارش با موفقیت ثبت شد.");closeDrawer();
  }catch(error){
   console.error("Order insert error:",error);
   if(error.code==="42501"||error.code==="PGRST301")showToast("دسترسی ثبت سفارش در دیتابیس تنظیم نشده است.");
