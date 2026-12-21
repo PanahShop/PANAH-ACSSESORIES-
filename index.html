@@ -19,6 +19,8 @@
 .drawer-backdrop{position:fixed;inset:0;background:#0009;z-index:20;opacity:0;visibility:hidden;transition:.2s}.cart-drawer{position:fixed;z-index:21;top:0;bottom:0;left:0;width:min(390px,90vw);background:#0b1028;border-right:1px solid #35458a;padding:20px;transform:translateX(-105%);transition:.25s;display:flex;flex-direction:column}.cart-drawer.open{transform:translateX(0)}.drawer-backdrop.open{opacity:1;visibility:visible}.drawer-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29345f;padding-bottom:13px}.drawer-head h3{margin:0}.close-btn{border:0;background:none;color:white;font-size:28px;cursor:pointer}.cart-items{flex:1;overflow:auto;padding:14px 0}.cart-empty{color:#a9b0d1;text-align:center;margin-top:40px}.cart-line{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #202b50}.cart-emoji{font-size:30px}.cart-line div{flex:1}.cart-line b{display:block;font-size:12px}.cart-line small{color:#ba7bff}.qty-controls{display:flex;align-items:center;gap:8px}.qty-controls button{border:1px solid #4955a0;background:#151b3d;color:white;border-radius:8px;width:25px;height:25px;cursor:pointer}.drawer-total{display:flex;justify-content:space-between;border-top:1px solid #29345f;padding:17px 0}.drawer-total b{color:#c77aff}.checkout-btn{width:100%}.demo-note{color:#8f99bd;font-size:10px;text-align:center;margin-top:12px}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#1b2451;border:1px solid #8b43ff;color:white;padding:11px 18px;border-radius:25px;opacity:0;pointer-events:none;transition:.2s;z-index:30;font-size:12px}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:850px){.topbar{gap:12px}.brand{min-width:auto}.brand-name{font-size:15px}.search{max-width:none}.account span:not(.cart-count){display:none}.nav{gap:20px;overflow:auto;white-space:nowrap}.hero{grid-template-columns:1fr .8fr;min-height:330px}.hero-art{transform:scale(.8)}.product-grid{grid-template-columns:repeat(2,1fr)}.category-grid{grid-template-columns:repeat(3,1fr)}.benefits{grid-template-columns:repeat(2,1fr);gap:18px}.benefits div:nth-child(2){border:0}}
 @media(max-width:560px){.wrap{width:calc(100% - 22px)}.topbar{height:112px;flex-wrap:wrap;gap:8px;align-content:center}.brand-mark{width:36px;height:36px}.brand-name{font-size:13px}.search{order:3;flex-basis:100%;height:38px;margin:0 0 9px}.site-header{position:relative}.header-actions{margin-right:auto}.nav{height:42px;gap:22px}.nav a{font-size:11px}.hero{margin-top:13px;grid-template-columns:1fr;min-height:440px}.hero-copy{padding:25px 23px 0}.hero h1{font-size:65px;margin:17px 0 10px}.hero-sub{font-size:13px}.hero-points{margin:13px 0;gap:10px;font-size:10px}.hero-art{height:190px;transform:scale(.72);transform-origin:top center;margin-top:0}.section{margin:33px 0}.section-heading h2{font-size:19px}.category-grid{grid-template-columns:repeat(2,1fr);gap:9px}.category-card{min-height:91px}.category-card span{font-size:25px}.product-grid{gap:10px}.product-image{height:130px;font-size:59px}.product-info{padding:10px}.product-info h3{font-size:11px}.price{font-size:12px}.benefits{padding:17px 4px;gap:16px 0}.benefits div{padding:0 8px;grid-template-columns:34px 1fr}.benefits span{font-size:23px}.benefits b{font-size:10px}.benefits small{font-size:9px}.join-banner{gap:12px;padding:15px}.crown{font-size:34px}.join-banner span{font-size:12px}.join-banner p{font-size:9px}.outline-btn{font-size:10px;padding:8px 10px}.footer-inner{padding:18px 0;gap:12px;flex-wrap:wrap}.footer-inner p{width:100%;margin:0}}
+
+.review-area{display:grid;grid-template-columns: minmax(0,1.1fr) minmax(260px,.9fr);gap:18px}.review-panel{background:linear-gradient(145deg,#141d40,#0c122b);border:1px solid #34417f;border-radius:18px;padding:18px}.review-form label{display:block;color:#c9b8f5;font-size:12px;margin:10px 0 5px}.review-form input,.review-form textarea,.review-form select{width:100%;border:1px solid #34417f;border-radius:10px;background:#090f25;color:#fff;padding:11px;font:inherit}.review-form textarea{min-height:95px;resize:vertical}.review-form button{margin-top:12px;width:100%;border:0;border-radius:22px;padding:11px;background:linear-gradient(90deg,#7418dc,#3c29cf);color:#fff;font:700 13px 'Vazirmatn';cursor:pointer}.review-item{border-bottom:1px solid #303b63;padding:12px 0}.review-item:last-child{border:0}.review-item strong{color:#e6d8ff}.review-stars{color:#ffc857;letter-spacing:2px}.review-muted{color:#9ba9d0;font-size:11px}.review-status{font-size:12px;color:#a9b5d8;line-height:1.8}@media(max-width:650px){.review-area{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -38,6 +40,7 @@
 <section class="section" id="categories"><div class="section-heading"><div><span class="section-kicker">دسته‌بندی‌ها</span><h2>چی لازم داری؟</h2></div><span class="heading-line"></span></div>
 <div class="category-grid"><button class="category-card selected" data-category="همه"><span>◇</span><b>همه محصولات</b></button><button class="category-card" data-category="لوازم موبایل"><span>▣</span><b>لوازم موبایل</b></button><button class="category-card" data-category="اکسسوری"><span>✧</span><b>اکسسوری</b></button><button class="category-card" data-category="گجت دیجیتال"><span>⌘</span><b>گجت دیجیتال</b></button><button class="category-card" data-category="محصولات ویژه"><span>♛</span><b>محصولات ویژه</b></button></div></section>
 <section class="section" id="products"><div class="section-heading"><div><span class="section-kicker">ویترین پاناه</span><h2>محصولات منتخب</h2></div><a class="text-link" href="#products">مشاهده همه ←</a></div><div class="product-grid" id="productGrid"></div><p class="empty-state" id="emptyState" hidden>محصولی با این مشخصات پیدا نشد.</p></section>
+<section class="section" id="reviewsSection"><div class="section-heading"><div><span class="section-kicker">صدای مشتریان</span><h2>نظرات و تجربه خرید</h2></div><span class="heading-line"></span></div><div class="review-area"><div class="review-panel"><h3>نظر مشتریان</h3><p class="review-status">نظرهایی که پس از بررسی مدیر تأیید شوند، در این قسمت نمایش داده می‌شوند.</p><div id="publicReviews"><p class="review-muted">در حال دریافت نظرات...</p></div></div><form class="review-panel review-form" id="reviewForm"><h3>ثبت نظر شما</h3><p class="review-status">تجربه‌ات از فروشگاه را با ما به اشتراک بگذار.</p><label for="reviewName">نام شما</label><input id="reviewName" maxlength="60" required placeholder="نام و نام خانوادگی"><label for="reviewRating">امتیاز شما</label><select id="reviewRating" required><option value="5">۵ ستاره - عالی</option><option value="4">۴ ستاره - خوب</option><option value="3">۳ ستاره - متوسط</option><option value="2">۲ ستاره - ضعیف</option><option value="1">۱ ستاره - خیلی ضعیف</option></select><label for="reviewComment">متن نظر</label><textarea id="reviewComment" maxlength="1200" required placeholder="نظرت را اینجا بنویس..."></textarea><button id="submitReview" type="submit">ارسال نظر برای بررسی</button><p class="review-muted" id="reviewMessage" aria-live="polite"></p></form></div></section>
 <section class="benefits" id="benefits"><div><span>⬡</span><b>خرید مطمئن</b><small>تجربه خرید شفاف و آسان</small></div><div><span>➤</span><b>ارسال سریع</b><small>پیگیری وضعیت سفارش</small></div><div><span>☏</span><b>پشتیبانی</b><small>پاسخ‌گویی به پرسش‌ها</small></div><div><span>✧</span><b>محصولات منتخب</b><small>انتخاب‌هایی با دقت بیشتر</small></div></section>
 <section class="join-banner"><div class="crown">♛</div><div><span>به دنیای PANAH SHOP خوش آمدی</span><p>برای دیدن انتخاب‌های تازه، ویترین ما را دنبال کن.</p></div><a class="outline-btn" href="tg://resolve?domain=panah_accessoriess7">✈️ سفارش از تلگرام</a></section>
 </main>
@@ -105,6 +108,36 @@ async function loadPublicStoreSettings(){
   if(foot) foot.textContent="© "+name+" — تجربه‌ای متفاوت از خرید آنلاین";
  }catch(e){console.warn("تنظیمات عمومی فروشگاه دریافت نشد:",e);}
 }
+
+async function loadPublicReviews(){
+ const box=document.getElementById("publicReviews");
+ box.innerHTML='<p class="review-muted">در حال دریافت نظرات...</p>';
+ try{
+  const {data,error}=await db.from("reviews").select("customer_name,rating,comment,created_at").eq("approved",true).order("created_at",{ascending:false}).limit(30);
+  if(error)throw error;
+  if(!data||!data.length){box.innerHTML='<p class="review-muted">هنوز نظری برای نمایش تأیید نشده است. اولین نفری باش که نظرت را ثبت می‌کنی.</p>';return;}
+  box.innerHTML=data.map(r=>`<article class="review-item"><div class="row"><strong>${escapeHTML(r.customer_name||"مشتری پاناه")}</strong><span class="review-stars" aria-label="امتیاز ${Number(r.rating)||0} از ۵">${"★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}${"☆".repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0)))}</span></div><p>${escapeHTML(r.comment||"")}</p><small class="review-muted">${r.created_at?new Date(r.created_at).toLocaleDateString("fa-IR"):""}</small></article>`).join("");
+ }catch(e){console.error("Public reviews error:",e);box.innerHTML='<p class="review-muted">دریافت نظرات فعلاً ممکن نیست. لطفاً بعداً دوباره تلاش کن.</p>';}
+}
+document.getElementById("reviewForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const name=document.getElementById("reviewName").value.trim();
+ const rating=Number(document.getElementById("reviewRating").value);
+ const comment=document.getElementById("reviewComment").value.trim();
+ const button=document.getElementById("submitReview");
+ const message=document.getElementById("reviewMessage");
+ if(name.length<2||comment.length<3||!Number.isInteger(rating)||rating<1||rating>5){message.textContent="نام، امتیاز و متن نظر را کامل وارد کن.";return;}
+ button.disabled=true;button.textContent="در حال ارسال...";message.textContent="";
+ try{
+  const {error}=await db.from("reviews").insert([{customer_name:name,rating,comment,approved:false}]);
+  if(error)throw error;
+  this.reset();message.textContent="نظرت با موفقیت ارسال شد و پس از تأیید مدیر نمایش داده می‌شود.";
+ }catch(error){
+  console.error("Review insert error:",error);
+  message.textContent=(error.code==="42501"||error.code==="PGRST301")?"دسترسی ثبت نظر در دیتابیس هنوز فعال نیست؛ باید مجوز ارسال عمومی تنظیم شود.":"ارسال نظر انجام نشد. لطفاً اتصال اینترنت را بررسی و دوباره تلاش کن.";
+ }finally{button.disabled=false;button.textContent="ارسال نظر برای بررسی";}
+});
+
 async function loadProducts(){
  grid.innerHTML='<p class="empty-state">در حال دریافت محصولات...</p>';empty.hidden=true;
  try{
@@ -161,6 +194,7 @@ document.getElementById("checkoutBtn").addEventListener("click",async()=>{
 renderCart();
 loadPublicStoreSettings();
 loadProducts();
+loadPublicReviews();
 </script>
 </body>
 </html>
