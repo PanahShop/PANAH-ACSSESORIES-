@@ -119,19 +119,25 @@ document.getElementById("checkoutBtn").addEventListener("click",async()=>{
  const button=document.getElementById("checkoutBtn");
  button.disabled=true;button.textContent="در حال ثبت سفارش...";
  try{
-  const {error}=await db.from("orders").insert([{
+  const {data,error}=await db.from("orders").insert([{
    customer_name:customerName.trim(),
    customer_phone:normalizedPhone,
    items:orderItems,
    total:total,
    status:"pending"
-  }]);
+  }]).select("id").single();
   if(error)throw error;
-  cart=[];saveCart();showToast("سفارش با موفقیت ثبت شد.");closeDrawer();
+  cart=[];saveCart();showToast("سفارش ثبت شد. کد سفارش: "+data.id);closeDrawer();
  }catch(error){
   console.error("Order insert error:",error);
-  if(error.code==="42501"||error.code==="PGRST301")showToast("دسترسی ثبت سفارش در دیتابیس تنظیم نشده است.");
-  else showToast("ثبت سفارش ناموفق بود؛ تنظیمات جدول orders را بررسی کنید.");
+  const diagnostic = [
+   error && error.code ? "کد: "+error.code : "کد: نامشخص",
+   error && error.message ? "پیام: "+error.message : "پیام: بدون توضیح",
+   error && error.details ? "جزئیات: "+error.details : "",
+   error && error.hint ? "راهنما: "+error.hint : ""
+  ].filter(Boolean).join("\n");
+  alert("ثبت سفارش انجام نشد. متن زیر را برای بررسی بفرست:\n\n"+diagnostic);
+  showToast("ثبت سفارش ناموفق بود؛ متن خطا نمایش داده شد.");
  }finally{
   button.disabled=false;button.textContent="ثبت سفارش";
  }
