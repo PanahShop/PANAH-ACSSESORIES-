@@ -108,8 +108,8 @@ document.getElementById("checkoutBtn").addEventListener("click",async()=>{
  if(!customerName.trim()){showToast("نام خریدار را وارد کنید");return;}
  const customerPhone=prompt("شماره تماس خریدار را وارد کنید:");
  if(customerPhone===null)return;
- const normalizedPhone=customerPhone.trim().replace(/[\\s-]/g,"");
- if(!/^\\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)){showToast("شماره تماس معتبر وارد کنید");return;}
+ const normalizedPhone=customerPhone.trim().replace(/[\s-]/g,"");
+ if(!/^\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)){showToast("شماره تماس معتبر وارد کنید");return;}
  const orderItems=cart.map(item=>{
   const p=products.find(x=>String(x.id)===String(item.id));
   return p?{product_id:p.id,name:p.name,price:Number(p.price)||0,qty:Number(item.qty)||1}:null;
