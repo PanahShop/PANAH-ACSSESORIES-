@@ -241,4 +241,65 @@ async function reviewAction(id,patch,remove=false){
  let q=db.from("reviews");
  let result=remove?await q.delete().eq("id",id):await q.update(patch).eq("id",id);
 
- if(result.error
+ if(result.error){
+alert("خطا در انجام عملیات: "+result.error.message);
+return;
+}
+
+await loadReviews();
+}
+
+async function login(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const btn=document.getElementById("loginBtn");
+
+if(!email || !password){
+alert("ایمیل و رمز عبور را وارد کنید.");
+return;
+}
+
+btn.disabled=true;
+btn.textContent="در حال بررسی...";
+
+try{
+const {data,error}=await db.auth.signInWithPassword({
+email,
+password
+});
+
+if(error) throw error;
+
+const {data:admin,error:adminError}=await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",data.user.id)
+  .maybeSingle();
+
+if(adminError) throw adminError;
+
+if(!admin){
+  await db.auth.signOut();
+  throw new Error("این حساب دسترسی مدیر ندارد.");
+}
+
+document.getElementById("loginBox").style.display="none";
+
+const panel=document.getElementById("adminPanel");
+if(panel) panel.style.display="block";
+
+if(typeof loadOrders==="function") await loadOrders();
+if(typeof loadProducts==="function") await loadProducts();
+if(typeof loadReviews==="function") await loadReviews();
+
+}catch(error){
+alert("خطا در ورود: "+error.message);
+}finally{
+btn.disabled=false;
+btn.textContent="ورود";
+}
+}
+</script>
+
+</body>
+</html>
