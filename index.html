@@ -184,9 +184,9 @@ if (!/^\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)) {
    items:orderItems,
    total:total,
    status:"pending"
-  }]).select("id").single();
+  }]);
   if(error)throw error;
-  cart=[];saveCart();showToast("سفارش ثبت شد. کد سفارش: "+data.id);closeDrawer();
+  cart=[];saveCart();showToast("سفارش شما با موفقیت ثبت شد.");closeDrawer();
  }catch(error){
   console.error("Order insert error:",error);
   if(error.code==="42501"||error.code==="PGRST301")showToast("دسترسی ثبت سفارش در دیتابیس تنظیم نشده است.");
