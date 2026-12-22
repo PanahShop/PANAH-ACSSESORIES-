@@ -187,10 +187,10 @@ if (!/^\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)) {
   }]);
   if(error)throw error;
   cart=[];saveCart();showToast("سفارش شما با موفقیت ثبت شد.");closeDrawer();
- }catch(error){
-  console.error("Order insert error:",error);
-  if(error.code==="42501"||error.code==="PGRST301")showToast("دسترسی ثبت سفارش در دیتابیس تنظیم نشده است.");
-  else showToast("ثبت سفارش ناموفق بود؛ تنظیمات جدول orders را بررسی کنید.");
+}catch(error){
+  console.error("Order insert error:", error);
+  showToast("خطای دیتابیس: " + (error.message || error.code || "نامشخص"));
+ }
  }finally{
   button.disabled=false;button.textContent="ثبت سفارش";
  }
