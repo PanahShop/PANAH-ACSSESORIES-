@@ -147,7 +147,7 @@ async function loadProducts(){
   renderProducts();renderCart();
   if(!products.length){empty.hidden=false;empty.textContent="هنوز محصولی ثبت نشده است.";}
  }catch(error){
-  console.error("Supabase error:",error);grid.innerHTML="";empty.hidden=false;empty.textContent="دریافت محصولات با خطا مواجه شد. اتصال اینترنت و تنظیمات دیتابیس را بررسی کنید.";showToast("خطا در دریافت محصولات");
+  console.error("Supabase products error:",error);grid.innerHTML="";empty.hidden=false;empty.textContent="خطا در دریافت محصولات: "+(error.message||error.code||"خطای نامشخص");showToast("دریافت محصولات ناموفق بود؛ جزئیات در صفحه نمایش داده شد.");
  }
 }
 document.getElementById("searchInput").addEventListener("input",renderProducts);
@@ -187,10 +187,9 @@ if (!/^\+?[0-9۰-۹]{10,15}$/.test(normalizedPhone)) {
   }]);
   if(error)throw error;
   cart=[];saveCart();showToast("سفارش شما با موفقیت ثبت شد.");closeDrawer();
-}catch(error){
-  console.error("Order insert error:", error);
-  showToast("خطای دیتابیس: " + (error.message || error.code || "نامشخص"));
- }
+ }catch(error){
+  console.error("Order insert error:",error);
+  showToast("خطای ثبت سفارش: "+(error.message||error.code||"نامشخص"));
  }finally{
   button.disabled=false;button.textContent="ثبت سفارش";
  }
