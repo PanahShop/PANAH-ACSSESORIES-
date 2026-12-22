@@ -139,6 +139,303 @@ async function checkAdmin(user){
  return !!data;
 }
 
+async function enter(user){
+ if(!await checkAdmin(user)){
+  await db.auth.signOut();
+  msg("این حساب دسترسی مدیریت ندارد.");
+  return;
+ }
+ $("loginBox").classList.add("hidden");
+ $("panel").classList.remove("hidden");
+ section("orders");
+}
+
+async function login(){
+ let email=$("email").value.trim();
+ let password=$("password").value;
+ if(!email||!password){msg("ایمیل و رمز عبور را وارد کن.");return}
+ $("loginBtn").disabled=true;
+ msg("در حال ورود...");
+ let {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error)msg("خطا در ورود: "+error.message);
+ else await enter(data.user);
+ $("loginBtn").disabled=false;
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+function section(s){
+ ["orders","products","reviews","settings"].forEach(x=>{
+  $(x+"Section").classList.toggle("hidden",x!==s);
+  $(x+"Tab").classList.toggle("secondary",x!==s);
+ });
+ if(s==="orders")loadOrders();
+ if(s==="products")loadProducts();
+ if(s==="reviews")loadReviews();
+ if(s==="settings")loadSettings();
+}
+
+const states=[
+ ["pending","در انتظار بررسی"],
+ ["processing","در حال آماده‌سازی"],
+ ["shipped","ارسال‌شده"],
+ ["completed","تکمیل‌شده"],
+ ["cancelled","لغوشده"]
+];
+
+function date(v){
+ return v?new Date(v).toLocaleString("fa-IR"):"—";
+}
+
+function summarize(v){
+ if(Array.isArray(v)){
+  return v.map(x=>typeof x==="object"?
+   (x.name||x.title||"محصول")+" × "+(x.quantity??x.qty??1):
+   String(x)).join("\n");
+ }
+ return typeof v==="object"&&v?
+  JSON.stringify(v,null,2):String(v??"—");
+}
+
+/* ارسال اعلان تغییر وضعیت سفارش به تلگرام */
+async function notifyTelegram(orderId){
+ const {data:{session}}=await db.auth.getSession();
+
+ if(!session){
+  throw new Error("نشست مدیر پیدا نشد؛ دوباره وارد پنل شو.");
+ }
+
+ const {data,error}=await db.functions.invoke(
+  "send-telegram-order",
+  {
+   body:{
+    event:"status",
+    order_id:orderId
+   }
+  }
+ );
+
+ if(error)throw error;
+ if(!data||!data.success){
+  throw new Error(data?.error||"ارسال اعلان تلگرام ناموفق بود.");
+ }
+
+ return true;
+}
+
+async function loadOrders(){
+ let b=$("orders");
+ b.textContent="در حال بارگذاری سفارش‌ها...";
+
+ let {data,error}=await db.from("orders")
+ .select("id,customer_name,customer_phone,customer_handle,items,total,status,created_at")
+ .order("created_at",{ascending:false});
+
+ if(error){
+  b.textContent="خطا در دریافت سفارش‌ها: "+error.message;
+  return;
+ }
+
+ b.innerHTML="";
+
+ if(!data.length){
+  b.textContent="هنوز سفارشی ثبت نشده است.";
+  return;
+ }
+
+ data.forEach(o=>{
+  let c=document.createElement("article");
+  c.className="order";
+
+  let h=document.createElement("div");
+  h.className="row";
+
+  let t=document.createElement("b");
+  t.textContent="سفارش #"+o.id;
+
+  let badge=document.createElement("span");
+  badge.className="badge";
+  badge.textContent=(states.find(s=>s[0]===o.status)||[o.status||"نامشخص",o.status||"نامشخص"])[1];
+
+  h.append(t,badge);
+
+  let info=document.createElement("p");
+  info.className="muted";
+  info.textContent=
+   "نام: "+(o.customer_name||"—")+
+   " | تماس: "+(o.customer_phone||"—")+
+   "\nآیدی مشتری: "+(o.customer_handle||"ثبت نشده")+
+   "\nتاریخ: "+date(o.created_at);
+
+  let items=document.createElement("div");
+  items.className="items";
+  items.textContent="اقلام سفارش:\n"+summarize(o.items);
+
+  let total=document.createElement("p");
+  total.textContent="مبلغ کل: "+
+   Number(o.total||0).toLocaleString("fa-IR")+" تومان";
+
+  let sel=document.createElement("select");
+
+  states.forEach(s=>{
+   let op=document.createElement("option");
+   op.value=s[0];
+   op.textContent=s[1];
+   sel.append(op);
+  });
+
+  if(o.status&&!states.some(s=>s[0]===o.status)){
+   let op=document.createElement("option");
+   op.value=o.status;
+   op.textContent=o.status;
+   sel.append(op);
+  }
+
+  sel.value=o.status||"pending";
+
+  let save=document.createElement("button");
+  save.textContent="ذخیره وضعیت";
+  save.onclick=()=>updateStatus(o.id,o.status,sel.value,save);
+
+  c.append(h,info,items,total,sel,save);
+  b.append(c);
+ });
+}
+
+/* ذخیره وضعیت و سپس ارسال اعلان تلگرام */
+async function updateStatus(id,oldStatus,newStatus,btn){
+ if(oldStatus===newStatus){
+  msg("وضعیت سفارش تغییری نکرده است.");
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent="در حال ذخیره...";
+
+ const {error}=await db.from("orders")
+ .update({status:newStatus})
+ .eq("id",id);
+
+ if(error){
+  msg("خطا در تغییر وضعیت: "+error.message);
+  btn.disabled=false;
+  btn.textContent="ذخیره وضعیت";
+  return;
+ }
+
+ msg("وضعیت سفارش ذخیره شد؛ در حال ارسال اعلان تلگرام...");
+
+ try{
+  await notifyTelegram(id);
+  msg("وضعیت سفارش #"+id+" ذخیره شد و اعلان تلگرام ارسال شد. ✅");
+ }catch(e){
+  console.error("Telegram notification error:",e);
+  msg("وضعیت سفارش ذخیره شد، اما اعلان تلگرام ارسال نشد: "+(e.message||e));
+ }
+
+ await loadOrders();
+ btn.disabled=false;
+ btn.textContent="ذخیره وضعیت";
+}
+
+let previewUrl=null;
+
+$("photo").addEventListener("change",()=>{
+ const input=$("photo");
+ const f=input.files&&input.files[0];
+
+ if(previewUrl){
+  URL.revokeObjectURL(previewUrl);
+  previewUrl=null;
+ }
+
+ if(!f){
+  $("fileName").textContent="هیچ عکسی انتخاب نشد؛ دوباره انتخاب کن.";
+  $("preview").removeAttribute("src");
+  $("preview").style.display="none";
+  return;
+ }
+
+ $("fileName").textContent="فایل انتخاب‌شده: "+f.name+
+  " ("+Math.round(f.size/1024)+" کیلوبایت)";
+
+ if(!f.type.startsWith("image/")){
+  msg("فایل انتخاب‌شده تصویر نیست. یک عکس JPG، PNG یا WEBP انتخاب کن.");
+  input.value="";
+  return;
+ }
+
+ previewUrl=URL.createObjectURL(f);
+ $("preview").src=previewUrl;
+ $("preview").style.display="block";
+});
+
+async function addProduct(){
+ const name=$("name").value.trim();
+ const price=Number($("price").value);
+ const stock=Number($("stock").value||0);
+ const category=$("category").value.trim();
+ const description=$("description").value.trim();
+ const file=$("photo").files&&$("photo").files[0];
+
+ if(!name||!Number.isFinite(price)||price<=0||!file||!file.type.startsWith("image/")){
+  msg("نام، قیمت معتبر و عکس محصول الزامی است.");
+  return;
+ }
+
+ if(file.size>8*1024*1024){
+  msg("حجم عکس بیشتر از ۸ مگابایت است.");
+  return;
+ }
+
+ const button=document.querySelector('#productsSection .box button:last-child');
+ button.disabled=true;
+
+ try{
+  msg("در حال آپلود عکس...");
+  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"")||"jpg";
+  const path=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2))+"."+ext;
+
+  const up=await db.storage.from("product-images").upload(path,file,{
+   upsert:false,contentType:file.type
+  });
+
+  if(up.error)throw new Error("خطای آپلود عکس: "+up.error.message);
+
+  const pub=db.storage.from("product-images").getPublicUrl(path);
+
+  const ins=await db.from("products").insert({
+   name,price,stock,category,description,image_url:pub.data.publicUrl
+  });
+
+  if(ins.error)throw new Error("ثبت محصول ناموفق بود: "+ins.error.message);
+
+  msg("محصول با موفقیت ثبت شد.");
+
+  ["name","price","stock","category","description"].forEach(x=>$(x).value="");
+  $("photo").value="";
+  $("fileName").textContent="هنوز عکسی انتخاب نشده";
+  $("preview").removeAttribute("src");
+  $("preview").style.display="none";
+
+  if(previewUrl){
+   URL.revokeObjectURL(previewUrl);
+   previewUrl=null;
+  }
+
+  await loadProducts();
+
+ }catch(error){
+  console.error(error);
+  msg(error.message||"ثبت محصول انجام نشد.");
+ }finally{
+  button.disabled=false;
+ }
+}
+
 async function loadProducts(){
  let b=$("products");
  b.textContent="در حال بارگذاری...";
@@ -241,65 +538,78 @@ async function reviewAction(id,patch,remove=false){
  let q=db.from("reviews");
  let result=remove?await q.delete().eq("id",id):await q.update(patch).eq("id",id);
 
- if(result.error){
-alert("خطا در انجام عملیات: "+result.error.message);
-return;
+ if(result.error){msg("خطا در تغییر نظر: "+result.error.message);return;}
+
+ msg(remove?"نظر حذف شد.":"نظر تأیید شد.");
+ loadReviews();
 }
 
-await loadReviews();
+async function loadSettings(){
+ msg("در حال دریافت تنظیمات...");
+
+ let {data,error}=await db.from("store_settings")
+ .select("id,store_name,tagline,description,whatsapp,telegram,rubika")
+ .eq("id",1).maybeSingle();
+
+ if(error){msg("خطا در دریافت تنظیمات: "+error.message);return;}
+
+ if(!data){msg("هنوز تنظیماتی با شناسه ۱ ثبت نشده است.");return;}
+
+ $("storeName").value=data.store_name||"";
+ $("tagline").value=data.tagline||"";
+ $("storeDescription").value=data.description||"";
+ $("whatsapp").value=data.whatsapp||"";
+ $("telegram").value=data.telegram||"";
+ $("rubika").value=data.rubika||"";
+
+ msg("تنظیمات دریافت شد.");
 }
 
-async function login(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const btn=document.getElementById("loginBtn");
+async function saveSettings(){
+ let payload={
+  store_name:$("storeName").value.trim(),
+  tagline:$("tagline").value.trim(),
+  description:$("storeDescription").value.trim(),
+  whatsapp:$("whatsapp").value.trim(),
+  telegram:$("telegram").value.trim().replace(/^@/,""),
+  rubika:$("rubika").value.trim().replace(/^@/,"")
+ };
 
-if(!email || !password){
-alert("ایمیل و رمز عبور را وارد کنید.");
-return;
+ msg("در حال ذخیره تنظیمات...");
+
+ let {error}=await db.from("store_settings")
+ .update({...payload,updated_at:new Date().toISOString()})
+ .eq("id",1);
+
+ if(error){msg("خطا در ذخیره تنظیمات: "+error.message);return;}
+
+ let check=await db.from("store_settings")
+ .select("store_name,tagline,description,whatsapp,telegram,rubika")
+ .eq("id",1).maybeSingle();
+
+ if(check.error){
+  msg("درخواست ذخیره ارسال شد، اما بررسی نهایی ممکن نشد: "+check.error.message);
+  return;
+ }
+
+ if(!check.data){
+  msg("ردیف تنظیمات پس از ذخیره قابل خواندن نیست.");
+  return;
+ }
+
+ const same=Object.keys(payload).every(k=>(check.data[k]||"")===(payload[k]||""));
+
+ msg(same?"تنظیمات ذخیره و تأیید شد.":"ذخیره انجام شد اما مقادیر یکسان نیستند.");
 }
 
-btn.disabled=true;
-btn.textContent="در حال بررسی...";
+window.login=login;
+window.logout=logout;
+window.section=section;
 
-try{
-const {data,error}=await db.auth.signInWithPassword({
-email,
-password
-});
-
-if(error) throw error;
-
-const {data:admin,error:adminError}=await db
-  .from("admin_users")
-  .select("user_id")
-  .eq("user_id",data.user.id)
-  .maybeSingle();
-
-if(adminError) throw adminError;
-
-if(!admin){
-  await db.auth.signOut();
-  throw new Error("این حساب دسترسی مدیر ندارد.");
-}
-
-document.getElementById("loginBox").style.display="none";
-
-const panel=document.getElementById("adminPanel");
-if(panel) panel.style.display="block";
-
-if(typeof loadOrders==="function") await loadOrders();
-if(typeof loadProducts==="function") await loadProducts();
-if(typeof loadReviews==="function") await loadReviews();
-
-}catch(error){
-alert("خطا در ورود: "+error.message);
-}finally{
-btn.disabled=false;
-btn.textContent="ورود";
-}
-}
+db.auth.getSession().then(async({data,error})=>{
+ if(error)msg(error.message);
+ else if(data.session)await enter(data.session.user);
+}).catch(e=>msg("خطا در بررسی نشست: "+e.message));
 </script>
-
 </body>
 </html>
